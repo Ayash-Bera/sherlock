@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sherlock - Bitcoin Chain Analysis</title>
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--blue:#58a6ff;--green:#3fb950;--yellow:#d29922;--red:#f85149;--purple:#bc8cff;--orange:#ffa657;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'SF Mono','Fira Code',monospace;font-size:13px;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;}
+header h1{font-size:16px;color:var(--blue);}
+.sub{color:var(--muted);font-size:12px;}
+.container{display:grid;grid-template-columns:260px 1fr;height:calc(100vh - 49px);}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:16px 0;}
+.sidebar-section{padding:0 16px 16px;}
+.sidebar-section h2{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:8px;}
+.block-item{padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:2px;border:1px solid transparent;}
+.block-item:hover{background:var(--bg3);border-color:var(--border);}
+.block-item.active{background:var(--bg3);border-color:var(--blue);}
+.main{overflow-y:auto;padding:24px;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.tab{padding:8px 16px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-size:13px;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.panel{display:none;}
+.panel.active{display:block;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.stat-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+.stat-value{font-size:22px;font-weight:600;}
+.section-title{font-size:14px;font-weight:600;margin:20px 0 12px;}
+.fee-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;}
+.fee-card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center;}
+.fee-label{color:var(--muted);font-size:11px;}
+.fee-value{font-size:18px;color:var(--green);margin-top:4px;}
+.dist-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.dist-label{width:80px;color:var(--muted);font-size:11px;text-align:right;}
+.bar-wrap{flex:1;background:var(--bg3);border-radius:3px;height:14px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;}
+.dist-count{width:50px;color:var(--muted);font-size:11px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:8px 10px;color:var(--muted);font-size:11px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:var(--bg2);}
+.txid-cell{color:var(--blue);font-size:11px;font-family:monospace;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.flag{display:inline-block;padding:2px 5px;border-radius:4px;font-size:10px;margin:1px;background:var(--bg3);border:1px solid var(--border);}
+.flag-on{background:#1a2d3a;color:var(--blue);border-color:var(--blue);}
+.loading{color:var(--muted);padding:40px;text-align:center;font-size:14px;}
+.search-box{width:100%;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;margin-bottom:12px;outline:none;}
+.search-box:focus{border-color:var(--blue);}
+.pagination{display:flex;gap:6px;align-items:center;margin-top:12px;}
+.page-btn{padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;font-size:12px;font-family:inherit;}
+.page-btn:hover{border-color:var(--blue);color:var(--blue);}
+button:disabled{opacity:0.4;cursor:default;}
+select{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-family:inherit;font-size:12px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sherlock</h1>
+  <span class="sub">Bitcoin Chain Analysis</span>
+  <span id="health-dot" style="margin-left:auto" class="sub">connecting...</span>
+</header>
+<div class="container">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <h2>Block Files</h2>
+      <div id="file-list"><p class="loading">loading...</p></div>
+    </div>
+  </div>
+  <div class="main" id="main-content">
+    <p class="loading">Select a block file from the sidebar.</p>
+  </div>
+</div>
+
+<script>
+// esc: escape a value for safe text insertion
+function esc(v) {
+  return String(v)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+// setText / setHTML helpers
+function setText(el, text) { if (el) el.textContent = text; }
+
+const HEURISTICS = ['cioh','change_detection','address_reuse','coinjoin','consolidation','self_transfer','round_number_payment'];
+const COLORS = {p2wpkh:'#58a6ff',p2tr:'#bc8cff',p2sh:'#ffa657',p2pkh:'#3fb950',p2wsh:'#56d3ec',p2pk:'#d29922',op_return:'#8b949e',unknown:'#484f58'};
+const CLASS_COLORS = {simple_payment:'#3fb950',consolidation:'#ffa657',coinjoin:'#bc8cff',self_transfer:'#56d3ec',batch_payment:'#d29922',coinbase:'#f85149',unknown:'#8b949e'};
+const H_DESC = {
+  cioh:'Multiple inputs imply same wallet controls all input addresses',
+  change_detection:'Identifies likely change output via type-match, round-number, and output ordering',
+  address_reuse:'An output address was seen in a prior transaction',
+  coinjoin:'5+ inputs with 3+ equal-value outputs — collaborative privacy transaction',
+  consolidation:'5+ inputs, 2 or fewer outputs — wallet consolidating UTXOs',
+  self_transfer:'1 input, 1 output with matching script type — internal move',
+  round_number_payment:'An output divisible by 0.001 BTC suggests a human payment'
+};
+
+let allData = [];
+let currentIdx = 0;
+let currentBlock = 0;
+let currentTab = 'overview';
+let txPage = 0;
+let txFilter = '';
+const PAGE_SIZE = 50;
+
+async function init() {
+  const dot = document.getElementById('health-dot');
+  try {
+    const h = await fetch('/api/health').then(r => r.json());
+    dot.textContent = h.ok ? '● online' : '● error';
+    dot.style.color = h.ok ? 'var(--green)' : 'var(--red)';
+  } catch {
+    dot.textContent = '● offline';
+    dot.style.color = 'var(--red)';
+  }
+
+  try {
+    allData = await fetch('/api/blocks').then(r => r.json());
+    renderSidebar();
+    if (allData.length > 0) renderMain();
+  } catch {
+    document.getElementById('file-list').textContent = 'Failed to load output files. Run cli.sh first.';
+  }
+}
+
+function renderSidebar() {
+  const el = document.getElementById('file-list');
+  el.textContent = '';
+  if (!allData.length) {
+    el.textContent = 'No output files found. Run cli.sh first.';
+    return;
+  }
+  allData.forEach((d, i) => {
+    const item = document.createElement('div');
+    item.className = 'block-item' + (i === currentIdx ? ' active' : '');
+    item.addEventListener('click', () => { currentIdx = i; currentBlock = 0; txPage = 0; txFilter = ''; renderSidebar(); renderMain(); });
+
+    const hash = document.createElement('div');
+    hash.style.cssText = 'color:var(--blue);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    hash.textContent = d.file || '?';
+
+    const meta = document.createElement('div');
+    meta.style.cssText = 'color:var(--muted);font-size:11px;margin-top:2px';
+    const totalTx = d.analysis_summary?.total_transactions_analyzed ?? '?';
+    meta.textContent = (d.block_count || '?') + ' blocks \u00b7 ' + (typeof totalTx === 'number' ? totalTx.toLocaleString() : totalTx) + ' txs';
+
+    item.appendChild(hash);
+    item.appendChild(meta);
+    el.appendChild(item);
+  });
+}
+
+function renderMain() {
+  const data = allData[currentIdx];
+  if (!data) return;
+  const blk = data.blocks[currentBlock];
+  const mc = document.getElementById('main-content');
+  mc.textContent = '';
+
+  // Block selector
+  const topRow = document.createElement('div');
+  topRow.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:16px';
+  const sel = document.createElement('select');
+  data.blocks.forEach((b, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = '#' + b.block_height + ' (' + (b.tx_count || 0).toLocaleString() + ' txs)';
+    if (i === currentBlock) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', () => { currentBlock = parseInt(sel.value); txPage = 0; txFilter = ''; renderMain(); });
+  const fileMeta = document.createElement('span');
+  fileMeta.className = 'sub';
+  fileMeta.textContent = data.file + ' \u00b7 ' + data.block_count + ' blocks';
+  topRow.appendChild(sel);
+  topRow.appendChild(fileMeta);
+  mc.appendChild(topRow);
+
+  // Tabs
+  const tabBar = document.createElement('div');
+  tabBar.className = 'tabs';
+  ['overview','transactions','heuristics'].forEach(t => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (currentTab === t ? ' active' : '');
+    tab.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    tab.addEventListener('click', () => { currentTab = t; renderMain(); });
+    tabBar.appendChild(tab);
+  });
+  mc.appendChild(tabBar);
+
+  const panel = document.createElement('div');
+  panel.className = 'panel active';
+  if (currentTab === 'overview') buildOverview(panel, blk);
+  else if (currentTab === 'transactions') buildTransactions(panel, blk);
+  else buildHeuristics(panel, blk);
+  mc.appendChild(panel);
+}
+
+function card(label, value, sub, color) {
+  const c = document.createElement('div');
+  c.className = 'stat-card';
+  const l = document.createElement('div'); l.className = 'stat-label'; l.textContent = label;
+  const v = document.createElement('div'); v.className = 'stat-value';
+  if (color) v.style.color = color;
+  v.textContent = value;
+  c.appendChild(l); c.appendChild(v);
+  if (sub) { const s = document.createElement('div'); s.className = 'sub'; s.textContent = sub; c.appendChild(s); }
+  return c;
+}
+
+function buildOverview(panel, blk) {
+  const fs = blk.analysis_summary.fee_rate_stats;
+  const dist = blk.analysis_summary.script_type_distribution || {};
+  const totalOuts = Object.values(dist).reduce((a, b) => a + b, 0);
+
+  const sg = document.createElement('div'); sg.className = 'stat-grid';
+  sg.appendChild(card('Block Height', blk.block_height.toLocaleString(), null, null));
+  sg.appendChild(card('Transactions', (blk.tx_count || 0).toLocaleString(), null, null));
+  const flagPct = blk.tx_count ? ((blk.analysis_summary.flagged_transactions / blk.tx_count) * 100).toFixed(1) + '% of txs' : '';
+  sg.appendChild(card('Flagged', blk.analysis_summary.flagged_transactions, flagPct, 'var(--yellow)'));
+  const hashCard = card('Block Hash', blk.block_hash.slice(0, 16) + '...', null, 'var(--blue)');
+  hashCard.title = blk.block_hash;
+  hashCard.querySelector('.stat-value').style.cssText = 'font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help';
+  sg.appendChild(hashCard);
+  panel.appendChild(sg);
+
+  const ft = document.createElement('div'); ft.className = 'section-title'; ft.textContent = 'Fee Rates'; panel.appendChild(ft);
+  const fg = document.createElement('div'); fg.className = 'fee-grid';
+  [['Minimum', fs.min_sat_vb], ['Median', fs.median_sat_vb], ['Mean', fs.mean_sat_vb], ['Maximum', fs.max_sat_vb]].forEach(([lbl, val]) => {
+    const fc = document.createElement('div'); fc.className = 'fee-card';
+    const fl = document.createElement('div'); fl.className = 'fee-label'; fl.textContent = lbl;
+    const fv = document.createElement('div'); fv.className = 'fee-value'; fv.textContent = val.toFixed(2);
+    const fu = document.createElement('div'); fu.className = 'fee-label'; fu.textContent = 'sat/vbyte';
+    fc.appendChild(fl); fc.appendChild(fv); fc.appendChild(fu);
+    fg.appendChild(fc);
+  });
+  panel.appendChild(fg);
+
+  const dt = document.createElement('div'); dt.className = 'section-title'; dt.textContent = 'Output Script Distribution'; panel.appendChild(dt);
+  Object.entries(dist).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+    const row = document.createElement('div'); row.className = 'dist-bar';
+    const lbl = document.createElement('div'); lbl.className = 'dist-label'; lbl.textContent = k;
+    const wrap = document.createElement('div'); wrap.className = 'bar-wrap';
+    const fill = document.createElement('div'); fill.className = 'bar-fill';
+    fill.style.width = totalOuts ? ((v / totalOuts) * 100).toFixed(1) + '%' : '0%';
+    fill.style.background = COLORS[k] || '#58a6ff';
+    wrap.appendChild(fill);
+    const cnt = document.createElement('div'); cnt.className = 'dist-count'; cnt.textContent = v.toLocaleString();
+    row.appendChild(lbl); row.appendChild(wrap); row.appendChild(cnt);
+    panel.appendChild(row);
+  });
+
+  if (blk.transactions) {
+    const classCount = {};
+    blk.transactions.forEach(t => { classCount[t.classification] = (classCount[t.classification] || 0) + 1; });
+    const ct = document.createElement('div'); ct.className = 'section-title'; ct.textContent = 'Transaction Classifications (first block)'; panel.appendChild(ct);
+    buildTable(panel, ['Classification', 'Count', '%'], Object.entries(classCount).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+      return [makeBadge(k), v.toLocaleString(), (blk.tx_count ? ((v / blk.tx_count) * 100).toFixed(1) : '0') + '%'];
+    }));
+  }
+}
+
+function buildTransactions(panel, blk) {
+  if (!blk.transactions) {
+    const p = document.createElement('p'); p.className = 'loading';
+    p.textContent = 'Transaction detail is only available for the first block in each file.';
+    panel.appendChild(p); return;
+  }
+  const txs = blk.transactions;
+  const sb = document.createElement('input'); sb.type = 'text'; sb.className = 'search-box';
+  sb.placeholder = 'Filter by txid or classification...';
+  sb.value = txFilter;
+  sb.addEventListener('input', () => { txFilter = sb.value; txPage = 0; panel.textContent = ''; buildTransactions(panel, blk); });
+  panel.appendChild(sb);
+
+  const filtered = txFilter ? txs.filter(t => t.txid.includes(txFilter) || t.classification.includes(txFilter)) : txs;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(txPage, totalPages - 1);
+  const slice = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  const tbl = document.createElement('table');
+  const thead = tbl.createTHead();
+  const hr = thead.insertRow();
+  ['txid','classification','flags','inputs','outputs','vsize','fee rate'].forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; hr.appendChild(th);
+  });
+  const tbody = tbl.createTBody();
+  slice.forEach(t => {
+    const row = tbody.insertRow();
+    const tdId = row.insertCell(); tdId.className = 'txid-cell'; tdId.title = t.txid;
+    tdId.textContent = t.txid ? t.txid.slice(0, 16) + '\u2026' : '?';
+
+    const tdCl = row.insertCell(); tdCl.appendChild(makeBadge(t.classification));
+
+    const tdFl = row.insertCell();
+    if (t.heuristics) {
+      HEURISTICS.filter(h => t.heuristics[h]?.detected).forEach(h => {
+        const sp = document.createElement('span');
+        sp.className = 'flag flag-on';
+        sp.textContent = h.replace(/_/g, ' ');
+        tdFl.appendChild(sp);
+      });
+    }
+
+    const tdIn = row.insertCell(); tdIn.style.color = 'var(--muted)'; tdIn.textContent = t.input_count ?? '?';
+    const tdOut = row.insertCell(); tdOut.style.color = 'var(--muted)'; tdOut.textContent = t.output_count ?? '?';
+    const tdVs = row.insertCell(); tdVs.style.color = 'var(--muted)'; tdVs.textContent = t.vsize ?? '?';
+    const tdFr = row.insertCell(); tdFr.style.color = 'var(--green)';
+    tdFr.textContent = (t.fee_rate != null && t.fee_rate >= 0) ? t.fee_rate.toFixed(2) + ' s/vb' : '\u2014';
+  });
+  panel.appendChild(tbl);
+
+  const pag = document.createElement('div'); pag.className = 'pagination';
+  const prev = document.createElement('button'); prev.className = 'page-btn'; prev.textContent = 'prev';
+  prev.disabled = page === 0;
+  prev.addEventListener('click', () => { txPage = page - 1; panel.textContent = ''; buildTransactions(panel, blk); });
+  const info = document.createElement('span'); info.className = 'sub';
+  info.textContent = 'page ' + (page + 1) + ' / ' + totalPages + ' \u00b7 ' + filtered.length.toLocaleString() + ' txs';
+  const next = document.createElement('button'); next.className = 'page-btn'; next.textContent = 'next';
+  next.disabled = page >= totalPages - 1;
+  next.addEventListener('click', () => { txPage = page + 1; panel.textContent = ''; buildTransactions(panel, blk); });
+  pag.appendChild(prev); pag.appendChild(info); pag.appendChild(next);
+  panel.appendChild(pag);
+}
+
+function buildHeuristics(panel, blk) {
+  if (!blk.transactions) {
+    const p = document.createElement('p'); p.className = 'loading';
+    p.textContent = 'Heuristic detail is only available for the first block.';
+    panel.appendChild(p); return;
+  }
+  const txs = blk.transactions;
+  const counts = {};
+  HEURISTICS.forEach(h => { counts[h] = txs.filter(t => t.heuristics?.[h]?.detected).length; });
+
+  const t1 = document.createElement('div'); t1.className = 'section-title';
+  t1.textContent = 'Heuristic Detection Counts \u2014 Block ' + blk.block_height;
+  panel.appendChild(t1);
+
+  buildTable(panel, ['Heuristic','Detections','% of txs','Description'],
+    HEURISTICS.map(h => [h, counts[h].toLocaleString(), ((counts[h]/txs.length)*100).toFixed(1)+'%', H_DESC[h]||'']));
+
+  const t2 = document.createElement('div'); t2.className = 'section-title'; t2.style.marginTop = '24px';
+  t2.textContent = 'Notable: CoinJoins and Consolidations';
+  panel.appendChild(t2);
+
+  const notable = txs.filter(t => t.classification === 'coinjoin' || t.classification === 'consolidation').slice(0, 20);
+  if (!notable.length) {
+    const p = document.createElement('p'); p.style.color = 'var(--muted)'; p.textContent = 'None found in this block.';
+    panel.appendChild(p);
+  } else {
+    buildTable(panel, ['txid','classification','inputs','outputs'],
+      notable.map(t => [t.txid ? t.txid.slice(0,20)+'\u2026' : '?', makeBadge(t.classification), String(t.input_count??'?'), String(t.output_count??'?')]));
+  }
+}
+
+function buildTable(parent, headers, rows) {
+  const tbl = document.createElement('table');
+  const thead = tbl.createTHead();
+  const hr = thead.insertRow();
+  headers.forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+  const tbody = tbl.createTBody();
+  rows.forEach(cells => {
+    const row = tbody.insertRow();
+    cells.forEach(c => {
+      const td = row.insertCell();
+      if (c instanceof Node) td.appendChild(c);
+      else { td.style.color = 'var(--muted)'; td.textContent = c; }
+    });
+  });
+  parent.appendChild(tbl);
+}
+
+function makeBadge(cls) {
+  const sp = document.createElement('span');
+  sp.className = 'badge';
+  sp.style.background = hexToAlpha(CLASS_COLORS[cls] || '#8b949e', 0.15);
+  sp.style.color = CLASS_COLORS[cls] || '#8b949e';
+  sp.style.border = '1px solid ' + hexToAlpha(CLASS_COLORS[cls] || '#8b949e', 0.4);
+  sp.textContent = cls || 'unknown';
+  return sp;
+}
+
+function hexToAlpha(hex, a) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return 'rgba('+r+','+g+','+b+','+a+')';
+}
+
+init();
+</script>
+</body>
+</html>

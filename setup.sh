@@ -17,4 +17,11 @@ for gz in fixtures/*.dat.gz; do
   fi
 done
 
+# Build Go binaries
+echo "Building sherlock CLI..."
+go build -o bin/sherlock ./cmd/sherlock
+
+echo "Building web server..."
+go build -o bin/web ./cmd/web
+
 echo "Setup complete"
