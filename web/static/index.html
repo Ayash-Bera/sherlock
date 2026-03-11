@@ -5,111 +5,220 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sherlock - Bitcoin Chain Analysis</title>
 <style>
-:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--blue:#58a6ff;--green:#3fb950;--yellow:#d29922;--red:#f85149;--purple:#bc8cff;--orange:#ffa657;}
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#2d333b;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--blue:#58a6ff;--green:#3fb950;--yellow:#d29922;--red:#f85149;--purple:#bc8cff;--orange:#ffa657;--teal:#56d3ec;}
 *{box-sizing:border-box;margin:0;padding:0;}
-body{background:var(--bg);color:var(--text);font-family:'SF Mono','Fira Code',monospace;font-size:13px;}
-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;}
-header h1{font-size:16px;color:var(--blue);}
+body{background:var(--bg);color:var(--text);font-family:'SF Mono','Fira Code',monospace;font-size:13px;line-height:1.5;}
+a{color:var(--blue);text-decoration:none;}
+
+/* Layout */
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;}
+header h1{font-size:15px;color:var(--blue);letter-spacing:0.5px;}
 .sub{color:var(--muted);font-size:12px;}
-.container{display:grid;grid-template-columns:260px 1fr;height:calc(100vh - 49px);}
-.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:16px 0;}
-.sidebar-section{padding:0 16px 16px;}
-.sidebar-section h2{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:8px;}
-.block-item{padding:8px 10px;border-radius:6px;cursor:pointer;margin-bottom:2px;border:1px solid transparent;}
-.block-item:hover{background:var(--bg3);border-color:var(--border);}
-.block-item.active{background:var(--bg3);border-color:var(--blue);}
-.main{overflow-y:auto;padding:24px;}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;}
-.tab{padding:8px 16px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-size:13px;}
+.container{display:grid;grid-template-columns:240px 1fr;height:calc(100vh - 45px);}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:12px 0;display:flex;flex-direction:column;gap:0;}
+.main{overflow-y:auto;padding:20px;}
+
+/* Sidebar */
+.sidebar-heading{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:0 14px 6px;}
+.file-item{padding:8px 14px;cursor:pointer;border-left:2px solid transparent;transition:all 0.1s;}
+.file-item:hover{background:var(--bg3);}
+.file-item.active{background:var(--bg3);border-left-color:var(--blue);}
+.file-item .fname{color:var(--blue);font-size:12px;}
+.file-item .fmeta{color:var(--muted);font-size:11px;margin-top:1px;}
+.sidebar-divider{border:none;border-top:1px solid var(--border);margin:10px 0;}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.tab{padding:8px 18px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-size:12px;transition:all 0.1s;}
 .tab:hover{color:var(--text);}
 .tab.active{color:var(--blue);border-bottom-color:var(--blue);}
-.panel{display:none;}
-.panel.active{display:block;}
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;}
-.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;}
-.stat-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
-.stat-value{font-size:22px;font-weight:600;}
-.section-title{font-size:14px;font-weight:600;margin:20px 0 12px;}
-.fee-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;}
-.fee-card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center;}
-.fee-label{color:var(--muted);font-size:11px;}
-.fee-value{font-size:18px;color:var(--green);margin-top:4px;}
-.dist-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
-.dist-label{width:80px;color:var(--muted);font-size:11px;text-align:right;}
-.bar-wrap{flex:1;background:var(--bg3);border-radius:3px;height:14px;overflow:hidden;}
-.bar-fill{height:100%;border-radius:3px;}
-.dist-count{width:50px;color:var(--muted);font-size:11px;}
+.panel{display:none;}.panel.active{display:block;}
+
+/* Cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;}
+.card-label{font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:4px;}
+.card-value{font-size:20px;font-weight:600;}
+.card-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* Section headers */
+.section{margin:20px 0 10px;}
+.section-title{font-size:13px;font-weight:600;color:var(--text);}
+.section-desc{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* Tables */
 table{width:100%;border-collapse:collapse;font-size:12px;}
-th{text-align:left;padding:8px 10px;color:var(--muted);font-size:11px;text-transform:uppercase;border-bottom:1px solid var(--border);}
-td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
-tr:hover td{background:var(--bg2);}
-.txid-cell{color:var(--blue);font-size:11px;font-family:monospace;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;}
-.flag{display:inline-block;padding:2px 5px;border-radius:4px;font-size:10px;margin:1px;background:var(--bg3);border:1px solid var(--border);}
-.flag-on{background:#1a2d3a;color:var(--blue);border-color:var(--blue);}
-.loading{color:var(--muted);padding:40px;text-align:center;font-size:14px;}
-.search-box{width:100%;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;margin-bottom:12px;outline:none;}
+th{text-align:left;padding:7px 10px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:var(--bg2);cursor:pointer;}
+.txid-cell{font-family:monospace;font-size:11px;color:var(--blue);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.num{color:var(--muted);text-align:right;}
+.num-good{color:var(--green);text-align:right;}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;letter-spacing:0.2px;white-space:nowrap;}
+.flag{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:4px;font-size:10px;margin:1px;border:1px solid var(--border);color:var(--muted);background:var(--bg3);}
+.flag.on{background:#1a2d3a;color:var(--blue);border-color:rgba(88,166,255,0.3);}
+
+/* Fee/dist bars */
+.fee-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.fee-card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center;}
+.fee-val{font-size:17px;color:var(--green);margin:3px 0;}
+.dist-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.dist-key{width:75px;text-align:right;color:var(--muted);font-size:11px;}
+.dist-track{flex:1;background:var(--bg3);border-radius:3px;height:13px;overflow:hidden;}
+.dist-fill{height:100%;border-radius:3px;transition:width 0.3s;}
+.dist-cnt{width:55px;color:var(--muted);font-size:11px;}
+
+/* Search/pagination */
+.search-box{width:100%;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;margin-bottom:10px;outline:none;}
 .search-box:focus{border-color:var(--blue);}
-.pagination{display:flex;gap:6px;align-items:center;margin-top:12px;}
-.page-btn{padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;font-size:12px;font-family:inherit;}
+.pagination{display:flex;gap:6px;align-items:center;margin-top:10px;}
+.page-btn{padding:4px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;font-size:11px;font-family:inherit;}
 .page-btn:hover{border-color:var(--blue);color:var(--blue);}
 button:disabled{opacity:0.4;cursor:default;}
-select{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-family:inherit;font-size:12px;}
+select{background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:6px;font-family:inherit;font-size:12px;}
+
+/* Modal / detail drawer */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.drawer{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:min(700px,95vw);max-height:85vh;overflow-y:auto;padding:24px;position:relative;}
+.drawer-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;font-family:inherit;}
+.drawer-close:hover{color:var(--text);}
+.heuristic-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;}
+.heuristic-card.detected{border-color:rgba(88,166,255,0.4);background:#0f1d2b;}
+.h-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.h-name{font-weight:600;font-size:12px;}
+.h-status{font-size:10px;padding:2px 7px;border-radius:10px;}
+.h-status.yes{background:#1a3a1a;color:var(--green);border:1px solid rgba(63,185,80,0.3);}
+.h-status.no{background:var(--bg3);color:var(--muted);border:1px solid var(--border);}
+.h-desc{font-size:11px;color:var(--muted);line-height:1.6;}
+.h-finding{font-size:11px;color:var(--teal);margin-top:5px;padding:5px 8px;background:rgba(86,211,236,0.07);border-radius:4px;border-left:2px solid var(--teal);}
+
+/* Glossary panel */
+.glossary-item{border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;background:var(--bg2);}
+.glossary-item h3{font-size:13px;color:var(--blue);margin-bottom:4px;}
+.glossary-item p{font-size:12px;color:var(--muted);line-height:1.7;}
+.glossary-item .tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;margin-right:4px;margin-top:5px;}
+.tag-mandatory{background:#1a3a1a;color:var(--green);border:1px solid rgba(63,185,80,0.3);}
+.tag-optional{background:var(--bg3);color:var(--muted);border:1px solid var(--border);}
+
+.info-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:16px;font-size:12px;color:var(--muted);line-height:1.7;}
+.info-box strong{color:var(--text);}
 </style>
 </head>
 <body>
+
 <header>
   <h1>Sherlock</h1>
   <span class="sub">Bitcoin Chain Analysis</span>
   <span id="health-dot" style="margin-left:auto" class="sub">connecting...</span>
 </header>
+
 <div class="container">
   <div class="sidebar">
-    <div class="sidebar-section">
-      <h2>Block Files</h2>
-      <div id="file-list"><p class="loading">loading...</p></div>
+    <div style="padding:0 14px 8px">
+      <div class="sidebar-heading">Block Files</div>
+      <div id="file-list"><p class="sub" style="padding:8px 0">loading...</p></div>
+    </div>
+    <hr class="sidebar-divider">
+    <div style="padding:0 14px">
+      <div class="sidebar-heading">About</div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.7;padding:4px 0">
+        Chain analysis uses heuristics to infer ownership patterns in the Bitcoin transaction graph.
+        Results are probabilistic — not proof.
+      </p>
     </div>
   </div>
+
   <div class="main" id="main-content">
-    <p class="loading">Select a block file from the sidebar.</p>
+    <p class="sub">Select a block file from the sidebar.</p>
+  </div>
+</div>
+
+<!-- Transaction detail modal -->
+<div class="overlay" id="tx-overlay" onclick="closeTx(event)">
+  <div class="drawer" id="tx-drawer">
+    <button class="drawer-close" onclick="document.getElementById('tx-overlay').classList.remove('open')">✕</button>
+    <div id="tx-detail-content"></div>
   </div>
 </div>
 
 <script>
-// esc: escape a value for safe text insertion
-function esc(v) {
-  return String(v)
-    .replace(/&/g,'&amp;')
-    .replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;')
-    .replace(/'/g,'&#39;');
-}
-
-// setText / setHTML helpers
-function setText(el, text) { if (el) el.textContent = text; }
-
+// ─── Constants ───────────────────────────────────────────────────────────────
 const HEURISTICS = ['cioh','change_detection','address_reuse','coinjoin','consolidation','self_transfer','round_number_payment'];
-const COLORS = {p2wpkh:'#58a6ff',p2tr:'#bc8cff',p2sh:'#ffa657',p2pkh:'#3fb950',p2wsh:'#56d3ec',p2pk:'#d29922',op_return:'#8b949e',unknown:'#484f58'};
-const CLASS_COLORS = {simple_payment:'#3fb950',consolidation:'#ffa657',coinjoin:'#bc8cff',self_transfer:'#56d3ec',batch_payment:'#d29922',coinbase:'#f85149',unknown:'#8b949e'};
-const H_DESC = {
-  cioh:'Multiple inputs imply same wallet controls all input addresses',
-  change_detection:'Identifies likely change output via type-match, round-number, and output ordering',
-  address_reuse:'An output address was seen in a prior transaction',
-  coinjoin:'5+ inputs with 3+ equal-value outputs — collaborative privacy transaction',
-  consolidation:'5+ inputs, 2 or fewer outputs — wallet consolidating UTXOs',
-  self_transfer:'1 input, 1 output with matching script type — internal move',
-  round_number_payment:'An output divisible by 0.001 BTC suggests a human payment'
+
+const H_META = {
+  cioh: {
+    name: 'Common Input Ownership (CIOH)',
+    mandatory: true,
+    short: 'Multiple inputs → same wallet controls all of them.',
+    long: 'When a transaction spends more than one UTXO, all the private keys for those UTXOs had to be available at signing time. The simplest explanation is that one wallet controls all of them. This "Common Input Ownership Heuristic" is the foundational assumption of on-chain clustering — it lets analysts group addresses into entity clusters. It fails when users deliberately collaborate (CoinJoin), but that accounts for only a small percentage of multi-input transactions.',
+    limitation: 'False positives: CoinJoin, payment channel funding. On modern blocks roughly 5-10% of multi-input transactions are collaborative.'
+  },
+  change_detection: {
+    name: 'Change Detection',
+    mandatory: true,
+    short: 'Identify which output is the sender\'s change vs the recipient\'s payment.',
+    long: 'Most payments produce two outputs: one to the recipient, one back to the sender as change. Knowing which is which lets analysts continue tracing a wallet\'s UTXO chain. Three signals are combined: (1) Script type match — change tends to return to the same script type the sender spent from. (2) Round number analysis — humans type round amounts; the exact-satoshi residual is change. (3) Output ordering — many wallets place change at a predictable index.',
+    limitation: 'BIP69 lexicographic output ordering defeats the position signal. Wallets that switch script types or deliberately fragment change confuse the type-match signal.'
+  },
+  address_reuse: {
+    name: 'Address Reuse',
+    mandatory: false,
+    short: 'Same address appearing in multiple transactions is definitively linked.',
+    long: 'Unlike probabilistic heuristics, address reuse is a cryptographic fact. When the same scriptPubKey appears in two transactions, both belong to the same entity — no inference required. Address reuse is both a privacy failure and a strong clustering anchor. The caveat is that "same entity" doesn\'t imply "suspicious": exchange hot wallets, mining pool payout addresses, and merchant invoicing systems all reuse addresses at high rates for legitimate reasons.',
+    limitation: 'High false-positive rate for infrastructure addresses (exchanges, pools). Context is required to distinguish privacy failure from operational reuse.'
+  },
+  coinjoin: {
+    name: 'CoinJoin Detection',
+    mandatory: false,
+    short: 'Coordinated privacy transaction: multiple users combine inputs, equal outputs.',
+    long: 'CoinJoin is a privacy technique where multiple users collaboratively construct a single transaction. By interleaving their inputs and producing equal-value outputs, they make it impossible to trace which input paid which output. This directly breaks the CIOH assumption. Tools like Wasabi Wallet and JoinMarket produce recognizable equal-output patterns, which is what we detect: 5+ inputs and 3+ outputs with identical values above dust threshold.',
+    limitation: 'PayJoin (P2EP) is specifically designed to look like a normal two-party payment and will not be detected. Small CoinJoins (< 5 participants) also slip through.'
+  },
+  consolidation: {
+    name: 'Consolidation Detection',
+    mandatory: false,
+    short: 'Many inputs, 1-2 outputs — wallet housekeeping, almost always self-spend.',
+    long: 'Wallets accumulate many small UTXOs over time, especially from received payments and mining rewards. Consolidating them into fewer UTXOs during low-fee periods is routine maintenance. The pattern is distinctive: many inputs (same wallet had to sign all of them via CIOH), very few outputs. Seeing this pattern is useful for analysts because it confirms a cluster and sometimes reveals the wallet\'s full accumulated balance.',
+    limitation: 'Exchange sweeps can look identical but represent many users\' funds. Threshold of 5 inputs means smaller consolidations are missed.'
+  },
+  self_transfer: {
+    name: 'Self-Transfer Detection',
+    mandatory: false,
+    short: '1 input, 1 output, same type — moving funds within the same wallet.',
+    long: 'When a transaction has exactly one input and one output and both use the same script type, the most likely explanation is an intra-wallet transfer: upgrading from P2PKH to P2WPKH, splitting a UTXO for an upcoming payment, or moving funds to cold storage. No economic activity takes place — the only "loss" is the mining fee.',
+    limitation: 'Indistinguishable from paying an entire UTXO balance to a third party. The script-type match is a strong signal but not a guarantee.'
+  },
+  round_number_payment: {
+    name: 'Round Number Payment',
+    mandatory: false,
+    short: 'Round output value (e.g. 0.1 BTC) → likely the payment; remainder is change.',
+    long: 'When people initiate payments, they typically type round amounts: 0.001 BTC, 0.01 BTC, 0.1 BTC, 1 BTC. The change output is the exact satoshi residual after deducting the fee, which is almost never round. When one output is cleanly divisible by 100,000 sat and another is not, the round output is very likely the payment and the non-round output is change. This complements change_detection when script types are ambiguous.',
+    limitation: 'DCA bots and recurring payment services sometimes use exact amounts that happen to be round. Some privacy wallets add a random satoshi offset to payment amounts specifically to defeat this heuristic.'
+  }
 };
 
+const CLASS_COLORS = {
+  simple_payment:'#3fb950', consolidation:'#ffa657', coinjoin:'#bc8cff',
+  self_transfer:'#56d3ec', batch_payment:'#d29922', coinbase:'#8b949e', unknown:'#484f58'
+};
+const SCRIPT_COLORS = {
+  p2wpkh:'#58a6ff', p2tr:'#bc8cff', p2sh:'#ffa657', p2pkh:'#3fb950',
+  p2wsh:'#56d3ec', p2pk:'#d29922', op_return:'#8b949e', unknown:'#484f58'
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
 let allData = [];
-let currentIdx = 0;
+let currentFile = 0;
 let currentBlock = 0;
 let currentTab = 'overview';
 let txPage = 0;
 let txFilter = '';
-const PAGE_SIZE = 50;
+const PAGE = 50;
 
+// ─── Init ─────────────────────────────────────────────────────────────────────
 async function init() {
   const dot = document.getElementById('health-dot');
   try {
@@ -117,278 +226,459 @@ async function init() {
     dot.textContent = h.ok ? '● online' : '● error';
     dot.style.color = h.ok ? 'var(--green)' : 'var(--red)';
   } catch {
-    dot.textContent = '● offline';
-    dot.style.color = 'var(--red)';
+    dot.textContent = '● offline'; dot.style.color = 'var(--red)';
   }
-
   try {
     allData = await fetch('/api/blocks').then(r => r.json());
-    renderSidebar();
-    if (allData.length > 0) renderMain();
+    buildSidebar();
+    if (allData.length) renderMain();
   } catch {
-    document.getElementById('file-list').textContent = 'Failed to load output files. Run cli.sh first.';
+    document.getElementById('file-list').textContent = 'No output files. Run cli.sh first.';
   }
 }
 
-function renderSidebar() {
+function buildSidebar() {
   const el = document.getElementById('file-list');
   el.textContent = '';
-  if (!allData.length) {
-    el.textContent = 'No output files found. Run cli.sh first.';
-    return;
-  }
   allData.forEach((d, i) => {
     const item = document.createElement('div');
-    item.className = 'block-item' + (i === currentIdx ? ' active' : '');
-    item.addEventListener('click', () => { currentIdx = i; currentBlock = 0; txPage = 0; txFilter = ''; renderSidebar(); renderMain(); });
-
-    const hash = document.createElement('div');
-    hash.style.cssText = 'color:var(--blue);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-    hash.textContent = d.file || '?';
-
-    const meta = document.createElement('div');
-    meta.style.cssText = 'color:var(--muted);font-size:11px;margin-top:2px';
-    const totalTx = d.analysis_summary?.total_transactions_analyzed ?? '?';
-    meta.textContent = (d.block_count || '?') + ' blocks \u00b7 ' + (typeof totalTx === 'number' ? totalTx.toLocaleString() : totalTx) + ' txs';
-
-    item.appendChild(hash);
-    item.appendChild(meta);
-    el.appendChild(item);
+    item.className = 'file-item' + (i === currentFile ? ' active' : '');
+    item.onclick = () => { currentFile = i; currentBlock = 0; txPage = 0; txFilter = ''; buildSidebar(); renderMain(); };
+    const fn = document.createElement('div'); fn.className = 'fname'; fn.textContent = d.file || '?';
+    const fm = document.createElement('div'); fm.className = 'fmeta';
+    fm.textContent = (d.block_count||0) + ' blocks · ' + ((d.analysis_summary?.total_transactions_analyzed||0).toLocaleString()) + ' txs';
+    item.appendChild(fn); item.appendChild(fm); el.appendChild(item);
   });
 }
 
+// ─── Main render ──────────────────────────────────────────────────────────────
 function renderMain() {
-  const data = allData[currentIdx];
+  const data = allData[currentFile];
   if (!data) return;
-  const blk = data.blocks[currentBlock];
   const mc = document.getElementById('main-content');
   mc.textContent = '';
 
-  // Block selector
-  const topRow = document.createElement('div');
-  topRow.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:16px';
+  // Block selector row
+  const topRow = el('div', {style:'display:flex;align-items:center;gap:10px;margin-bottom:16px'});
   const sel = document.createElement('select');
   data.blocks.forEach((b, i) => {
     const opt = document.createElement('option');
-    opt.value = String(i);
-    opt.textContent = '#' + b.block_height + ' (' + (b.tx_count || 0).toLocaleString() + ' txs)';
+    opt.value = i; opt.textContent = '#' + b.block_height + ' — ' + (b.tx_count||0).toLocaleString() + ' txs';
     if (i === currentBlock) opt.selected = true;
     sel.appendChild(opt);
   });
-  sel.addEventListener('change', () => { currentBlock = parseInt(sel.value); txPage = 0; txFilter = ''; renderMain(); });
-  const fileMeta = document.createElement('span');
-  fileMeta.className = 'sub';
-  fileMeta.textContent = data.file + ' \u00b7 ' + data.block_count + ' blocks';
-  topRow.appendChild(sel);
-  topRow.appendChild(fileMeta);
-  mc.appendChild(topRow);
+  sel.onchange = () => { currentBlock = parseInt(sel.value); txPage = 0; txFilter = ''; renderMain(); };
+  const meta = el('span', {className:'sub'}); meta.textContent = data.file + ' · ' + data.block_count + ' blocks';
+  topRow.appendChild(sel); topRow.appendChild(meta); mc.appendChild(topRow);
 
   // Tabs
-  const tabBar = document.createElement('div');
-  tabBar.className = 'tabs';
-  ['overview','transactions','heuristics'].forEach(t => {
-    const tab = document.createElement('div');
-    tab.className = 'tab' + (currentTab === t ? ' active' : '');
-    tab.textContent = t.charAt(0).toUpperCase() + t.slice(1);
-    tab.addEventListener('click', () => { currentTab = t; renderMain(); });
+  const tabBar = el('div', {className:'tabs'});
+  ['Overview','Transactions','Heuristics','About'].forEach(label => {
+    const t = label.toLowerCase();
+    const tab = el('div', {className:'tab' + (currentTab === t ? ' active' : '')});
+    tab.textContent = label;
+    tab.onclick = () => { currentTab = t; renderMain(); };
     tabBar.appendChild(tab);
   });
   mc.appendChild(tabBar);
 
-  const panel = document.createElement('div');
-  panel.className = 'panel active';
-  if (currentTab === 'overview') buildOverview(panel, blk);
+  const panel = el('div', {className:'panel active'});
+  const blk = data.blocks[currentBlock];
+  if (currentTab === 'overview') buildOverview(panel, blk, data.analysis_summary);
   else if (currentTab === 'transactions') buildTransactions(panel, blk);
-  else buildHeuristics(panel, blk);
+  else if (currentTab === 'heuristics') buildHeuristics(panel, blk);
+  else buildAbout(panel);
   mc.appendChild(panel);
 }
 
-function card(label, value, sub, color) {
-  const c = document.createElement('div');
-  c.className = 'stat-card';
-  const l = document.createElement('div'); l.className = 'stat-label'; l.textContent = label;
-  const v = document.createElement('div'); v.className = 'stat-value';
-  if (color) v.style.color = color;
-  v.textContent = value;
-  c.appendChild(l); c.appendChild(v);
-  if (sub) { const s = document.createElement('div'); s.className = 'sub'; s.textContent = sub; c.appendChild(s); }
-  return c;
-}
-
-function buildOverview(panel, blk) {
+// ─── Overview ─────────────────────────────────────────────────────────────────
+function buildOverview(panel, blk, fileSummary) {
   const fs = blk.analysis_summary.fee_rate_stats;
   const dist = blk.analysis_summary.script_type_distribution || {};
-  const totalOuts = Object.values(dist).reduce((a, b) => a + b, 0);
+  const totalOuts = Object.values(dist).reduce((a,b)=>a+b,0);
+  const flagPct = blk.tx_count ? ((blk.analysis_summary.flagged_transactions/blk.tx_count)*100).toFixed(1) : '0';
 
-  const sg = document.createElement('div'); sg.className = 'stat-grid';
-  sg.appendChild(card('Block Height', blk.block_height.toLocaleString(), null, null));
-  sg.appendChild(card('Transactions', (blk.tx_count || 0).toLocaleString(), null, null));
-  const flagPct = blk.tx_count ? ((blk.analysis_summary.flagged_transactions / blk.tx_count) * 100).toFixed(1) + '% of txs' : '';
-  sg.appendChild(card('Flagged', blk.analysis_summary.flagged_transactions, flagPct, 'var(--yellow)'));
-  const hashCard = card('Block Hash', blk.block_hash.slice(0, 16) + '...', null, 'var(--blue)');
-  hashCard.title = blk.block_hash;
-  hashCard.querySelector('.stat-value').style.cssText = 'font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help';
-  sg.appendChild(hashCard);
+  // Info box
+  const info = el('div', {className:'info-box'});
+  info.innerHTML = '<strong>Reading this block:</strong> Height <strong>' + blk.block_height + '</strong>, mined ' +
+    new Date(blk.analysis_summary?.timestamp ? blk.analysis_summary.timestamp * 1000 : 0).toUTCString() +
+    '. Out of <strong>' + (blk.tx_count||0).toLocaleString() + '</strong> transactions, <strong>' +
+    blk.analysis_summary.flagged_transactions + '</strong> (' + flagPct + '%) triggered at least one heuristic. ' +
+    'The coinbase transaction (first tx) creates new Bitcoin — it has no real inputs and is excluded from heuristic analysis.';
+  panel.appendChild(info);
+
+  // Stat cards
+  const sg = el('div', {className:'stat-grid'});
+  [
+    ['Block Height', blk.block_height.toLocaleString(), null, null],
+    ['Transactions', (blk.tx_count||0).toLocaleString(), null, null],
+    ['Flagged', blk.analysis_summary.flagged_transactions.toLocaleString(), flagPct + '% of txs', 'var(--yellow)'],
+    ['Block Hash', blk.block_hash.slice(0,12)+'…', null, 'var(--blue)'],
+  ].forEach(([label, value, sub, color]) => {
+    const c = el('div', {className:'card'});
+    const l = el('div', {className:'card-label'}); l.textContent = label;
+    const v = el('div', {className:'card-value'}); v.textContent = value;
+    if (color) v.style.color = color;
+    if (label === 'Block Hash') { v.style.cssText = 'font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help;color:var(--blue)'; v.title = blk.block_hash; }
+    c.appendChild(l); c.appendChild(v);
+    if (sub) { const s = el('div', {className:'card-sub'}); s.textContent = sub; c.appendChild(s); }
+    sg.appendChild(c);
+  });
   panel.appendChild(sg);
 
-  const ft = document.createElement('div'); ft.className = 'section-title'; ft.textContent = 'Fee Rates'; panel.appendChild(ft);
-  const fg = document.createElement('div'); fg.className = 'fee-grid';
+  // Fee rates
+  sectionHeader(panel, 'Fee Rate Distribution',
+    'Fee rates tell you how much senders paid miners per virtual byte. Higher rates = more urgency to get confirmed quickly. Median is typically the most useful number.');
+  const fg = el('div', {className:'fee-grid'});
   [['Minimum', fs.min_sat_vb], ['Median', fs.median_sat_vb], ['Mean', fs.mean_sat_vb], ['Maximum', fs.max_sat_vb]].forEach(([lbl, val]) => {
-    const fc = document.createElement('div'); fc.className = 'fee-card';
-    const fl = document.createElement('div'); fl.className = 'fee-label'; fl.textContent = lbl;
-    const fv = document.createElement('div'); fv.className = 'fee-value'; fv.textContent = val.toFixed(2);
-    const fu = document.createElement('div'); fu.className = 'fee-label'; fu.textContent = 'sat/vbyte';
-    fc.appendChild(fl); fc.appendChild(fv); fc.appendChild(fu);
-    fg.appendChild(fc);
+    const fc = el('div', {className:'fee-card'});
+    const fl = el('div', {className:'sub'}); fl.textContent = lbl;
+    const fv = el('div', {className:'fee-val'}); fv.textContent = (typeof val === 'number' ? val.toFixed(2) : val);
+    const fu = el('div', {className:'sub'}); fu.textContent = 'sat/vbyte';
+    fc.appendChild(fl); fc.appendChild(fv); fc.appendChild(fu); fg.appendChild(fc);
   });
   panel.appendChild(fg);
 
-  const dt = document.createElement('div'); dt.className = 'section-title'; dt.textContent = 'Output Script Distribution'; panel.appendChild(dt);
-  Object.entries(dist).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
-    const row = document.createElement('div'); row.className = 'dist-bar';
-    const lbl = document.createElement('div'); lbl.className = 'dist-label'; lbl.textContent = k;
-    const wrap = document.createElement('div'); wrap.className = 'bar-wrap';
-    const fill = document.createElement('div'); fill.className = 'bar-fill';
-    fill.style.width = totalOuts ? ((v / totalOuts) * 100).toFixed(1) + '%' : '0%';
-    fill.style.background = COLORS[k] || '#58a6ff';
-    wrap.appendChild(fill);
-    const cnt = document.createElement('div'); cnt.className = 'dist-count'; cnt.textContent = v.toLocaleString();
-    row.appendChild(lbl); row.appendChild(wrap); row.appendChild(cnt);
+  // Script distribution
+  sectionHeader(panel, 'Output Script Types',
+    'Each output uses a locking script that defines how it can be spent. P2WPKH and P2TR are modern native SegWit types. P2SH/P2PKH are older. OP_RETURN outputs carry data and are unspendable.');
+  Object.entries(dist).sort((a,b)=>b[1]-a[1]).forEach(([k, v]) => {
+    const row = el('div', {className:'dist-row'});
+    const lbl = el('div', {className:'dist-key'}); lbl.textContent = k;
+    const track = el('div', {className:'dist-track'});
+    const fill = el('div', {className:'dist-fill'});
+    fill.style.width = totalOuts ? ((v/totalOuts)*100).toFixed(1)+'%' : '0';
+    fill.style.background = SCRIPT_COLORS[k] || '#484f58';
+    track.appendChild(fill);
+    const cnt = el('div', {className:'dist-cnt'}); cnt.textContent = v.toLocaleString();
+    row.appendChild(lbl); row.appendChild(track); row.appendChild(cnt);
     panel.appendChild(row);
   });
 
+  // Classification breakdown (first block only)
   if (blk.transactions) {
     const classCount = {};
-    blk.transactions.forEach(t => { classCount[t.classification] = (classCount[t.classification] || 0) + 1; });
-    const ct = document.createElement('div'); ct.className = 'section-title'; ct.textContent = 'Transaction Classifications (first block)'; panel.appendChild(ct);
-    buildTable(panel, ['Classification', 'Count', '%'], Object.entries(classCount).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
-      return [makeBadge(k), v.toLocaleString(), (blk.tx_count ? ((v / blk.tx_count) * 100).toFixed(1) : '0') + '%'];
-    }));
+    blk.transactions.forEach(t => { classCount[t.classification] = (classCount[t.classification]||0)+1; });
+    sectionHeader(panel, 'Transaction Classifications',
+      'Each transaction is categorized based on its structural pattern. Simple payments are typical wallet-to-wallet transfers. Consolidations and CoinJoins are structurally distinctive.');
+    buildTable(panel, ['Type', 'Count', '% of block'],
+      Object.entries(classCount).sort((a,b)=>b[1]-a[1]).map(([k,v]) => [
+        makeBadge(k), v.toLocaleString(), ((v/(blk.tx_count||1))*100).toFixed(1)+'%'
+      ]));
   }
 }
 
+// ─── Transactions ─────────────────────────────────────────────────────────────
 function buildTransactions(panel, blk) {
   if (!blk.transactions) {
-    const p = document.createElement('p'); p.className = 'loading';
-    p.textContent = 'Transaction detail is only available for the first block in each file.';
+    const p = el('p', {className:'sub', style:'padding:30px 0'});
+    p.textContent = 'Full transaction detail is only included for the first block in each file.';
     panel.appendChild(p); return;
   }
-  const txs = blk.transactions;
+
+  const infoBox = el('div', {className:'info-box'});
+  infoBox.innerHTML = 'Click any row to see the full heuristic breakdown for that transaction. Use the filter box to find a specific txid or classification.';
+  panel.appendChild(infoBox);
+
   const sb = document.createElement('input'); sb.type = 'text'; sb.className = 'search-box';
-  sb.placeholder = 'Filter by txid or classification...';
-  sb.value = txFilter;
-  sb.addEventListener('input', () => { txFilter = sb.value; txPage = 0; panel.textContent = ''; buildTransactions(panel, blk); });
+  sb.placeholder = 'Filter by txid or classification...'; sb.value = txFilter;
+  sb.oninput = () => { txFilter = sb.value; txPage = 0; panel.textContent = ''; buildTransactions(panel, blk); };
   panel.appendChild(sb);
 
+  const txs = blk.transactions;
   const filtered = txFilter ? txs.filter(t => t.txid.includes(txFilter) || t.classification.includes(txFilter)) : txs;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE));
   const page = Math.min(txPage, totalPages - 1);
-  const slice = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const slice = filtered.slice(page * PAGE, (page+1) * PAGE);
 
   const tbl = document.createElement('table');
   const thead = tbl.createTHead();
   const hr = thead.insertRow();
-  ['txid','classification','flags','inputs','outputs','vsize','fee rate'].forEach(h => {
+  ['TXID','Classification','Flags','Inputs','Outputs','vsize','Fee Rate'].forEach(h => {
     const th = document.createElement('th'); th.textContent = h; hr.appendChild(th);
   });
   const tbody = tbl.createTBody();
   slice.forEach(t => {
     const row = tbody.insertRow();
+    row.style.cursor = 'pointer';
+    row.onclick = () => openTxDetail(t);
+
     const tdId = row.insertCell(); tdId.className = 'txid-cell'; tdId.title = t.txid;
-    tdId.textContent = t.txid ? t.txid.slice(0, 16) + '\u2026' : '?';
+    tdId.textContent = t.txid ? t.txid.slice(0,16)+'…' : '?';
 
     const tdCl = row.insertCell(); tdCl.appendChild(makeBadge(t.classification));
 
     const tdFl = row.insertCell();
     if (t.heuristics) {
       HEURISTICS.filter(h => t.heuristics[h]?.detected).forEach(h => {
-        const sp = document.createElement('span');
-        sp.className = 'flag flag-on';
-        sp.textContent = h.replace(/_/g, ' ');
-        tdFl.appendChild(sp);
+        const sp = el('span', {className:'flag on'});
+        sp.textContent = h.replace(/_/g,' '); tdFl.appendChild(sp);
       });
     }
 
-    const tdIn = row.insertCell(); tdIn.style.color = 'var(--muted)'; tdIn.textContent = t.input_count ?? '?';
-    const tdOut = row.insertCell(); tdOut.style.color = 'var(--muted)'; tdOut.textContent = t.output_count ?? '?';
-    const tdVs = row.insertCell(); tdVs.style.color = 'var(--muted)'; tdVs.textContent = t.vsize ?? '?';
-    const tdFr = row.insertCell(); tdFr.style.color = 'var(--green)';
-    tdFr.textContent = (t.fee_rate != null && t.fee_rate >= 0) ? t.fee_rate.toFixed(2) + ' s/vb' : '\u2014';
+    const tdIn = row.insertCell(); tdIn.className = 'num'; tdIn.textContent = t.input_count ?? '?';
+    const tdOut = row.insertCell(); tdOut.className = 'num'; tdOut.textContent = t.output_count ?? '?';
+    const tdVs = row.insertCell(); tdVs.className = 'num'; tdVs.textContent = t.vsize ?? '?';
+    const tdFr = row.insertCell(); tdFr.className = 'num-good';
+    tdFr.textContent = (t.fee_rate != null) ? t.fee_rate.toFixed(1) + ' s/vb' : (t.is_coinbase ? 'coinbase' : '—');
   });
   panel.appendChild(tbl);
 
-  const pag = document.createElement('div'); pag.className = 'pagination';
-  const prev = document.createElement('button'); prev.className = 'page-btn'; prev.textContent = 'prev';
+  const pag = el('div', {className:'pagination'});
+  const prev = document.createElement('button'); prev.className = 'page-btn'; prev.textContent = '← prev';
   prev.disabled = page === 0;
-  prev.addEventListener('click', () => { txPage = page - 1; panel.textContent = ''; buildTransactions(panel, blk); });
-  const info = document.createElement('span'); info.className = 'sub';
-  info.textContent = 'page ' + (page + 1) + ' / ' + totalPages + ' \u00b7 ' + filtered.length.toLocaleString() + ' txs';
-  const next = document.createElement('button'); next.className = 'page-btn'; next.textContent = 'next';
-  next.disabled = page >= totalPages - 1;
-  next.addEventListener('click', () => { txPage = page + 1; panel.textContent = ''; buildTransactions(panel, blk); });
+  prev.onclick = () => { txPage = page-1; panel.textContent = ''; buildTransactions(panel, blk); };
+  const info = el('span', {className:'sub'});
+  info.textContent = 'page ' + (page+1) + ' / ' + totalPages + '  ·  ' + filtered.length.toLocaleString() + ' transactions';
+  const next = document.createElement('button'); next.className = 'page-btn'; next.textContent = 'next →';
+  next.disabled = page >= totalPages-1;
+  next.onclick = () => { txPage = page+1; panel.textContent = ''; buildTransactions(panel, blk); };
   pag.appendChild(prev); pag.appendChild(info); pag.appendChild(next);
   panel.appendChild(pag);
 }
 
+// ─── Heuristics panel ─────────────────────────────────────────────────────────
 function buildHeuristics(panel, blk) {
+  const infoBox = el('div', {className:'info-box'});
+  infoBox.innerHTML = '<strong>How to read this:</strong> Each heuristic fires independently. A transaction can trigger multiple heuristics — for example, a consolidation (many-in, few-out) will also trigger CIOH (multiple inputs). The counts below are from the first block only, which has full transaction data.';
+  panel.appendChild(infoBox);
+
   if (!blk.transactions) {
-    const p = document.createElement('p'); p.className = 'loading';
-    p.textContent = 'Heuristic detail is only available for the first block.';
-    panel.appendChild(p); return;
+    panel.appendChild(Object.assign(el('p',{className:'sub'}), {textContent:'Heuristic detail requires first block.'}));
+    return;
   }
+
   const txs = blk.transactions;
   const counts = {};
   HEURISTICS.forEach(h => { counts[h] = txs.filter(t => t.heuristics?.[h]?.detected).length; });
+  const maxCount = Math.max(...Object.values(counts), 1);
 
-  const t1 = document.createElement('div'); t1.className = 'section-title';
-  t1.textContent = 'Heuristic Detection Counts \u2014 Block ' + blk.block_height;
-  panel.appendChild(t1);
+  sectionHeader(panel, 'Detection Rates — Block ' + blk.block_height, null);
 
-  buildTable(panel, ['Heuristic','Detections','% of txs','Description'],
-    HEURISTICS.map(h => [h, counts[h].toLocaleString(), ((counts[h]/txs.length)*100).toFixed(1)+'%', H_DESC[h]||'']));
+  HEURISTICS.forEach(h => {
+    const meta = H_META[h];
+    const count = counts[h];
+    const pct = ((count / txs.length) * 100).toFixed(1);
 
-  const t2 = document.createElement('div'); t2.className = 'section-title'; t2.style.marginTop = '24px';
-  t2.textContent = 'Notable: CoinJoins and Consolidations';
-  panel.appendChild(t2);
+    const card = el('div', {className:'glossary-item'});
+    const hdr = el('div', {style:'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px'});
+    const hn = el('h3'); hn.textContent = meta.name;
+    const hbadge = el('span', {style:'font-size:11px;color:var(--muted)'});
+    hbadge.textContent = count.toLocaleString() + ' detections (' + pct + '%)';
+    hdr.appendChild(hn); hdr.appendChild(hbadge); card.appendChild(hdr);
 
-  const notable = txs.filter(t => t.classification === 'coinjoin' || t.classification === 'consolidation').slice(0, 20);
-  if (!notable.length) {
-    const p = document.createElement('p'); p.style.color = 'var(--muted)'; p.textContent = 'None found in this block.';
-    panel.appendChild(p);
-  } else {
-    buildTable(panel, ['txid','classification','inputs','outputs'],
-      notable.map(t => [t.txid ? t.txid.slice(0,20)+'\u2026' : '?', makeBadge(t.classification), String(t.input_count??'?'), String(t.output_count??'?')]));
+    // Progress bar
+    const track = el('div', {style:'background:var(--bg3);border-radius:3px;height:6px;margin-bottom:8px;overflow:hidden'});
+    const fill = el('div', {style:'height:100%;border-radius:3px;background:var(--blue);width:'+(maxCount ? (count/maxCount*100).toFixed(1) : 0)+'%'});
+    track.appendChild(fill); card.appendChild(track);
+
+    const desc = el('p', {style:'font-size:12px;color:var(--muted);line-height:1.7'}); desc.textContent = meta.short;
+    card.appendChild(desc);
+
+    // Tags
+    const tags = el('div', {style:'margin-top:8px'});
+    const t1 = el('span', {className:'tag ' + (meta.mandatory ? 'tag-mandatory' : 'tag-optional')});
+    t1.textContent = meta.mandatory ? 'mandatory' : 'optional';
+    tags.appendChild(t1); card.appendChild(tags);
+
+    panel.appendChild(card);
+  });
+
+  // Notable transactions
+  if (blk.transactions) {
+    const notable = blk.transactions.filter(t =>
+      t.classification === 'coinjoin' || t.classification === 'consolidation' ||
+      (t.heuristics?.coinjoin?.detected || t.heuristics?.consolidation?.detected)
+    ).slice(0, 15);
+
+    if (notable.length) {
+      sectionHeader(panel, 'Notable: CoinJoins & Consolidations',
+        'These transaction types are structurally distinct and often the most analytically interesting — consolidations reveal wallet UTXO management, CoinJoins indicate privacy-seeking behavior.');
+      buildTable(panel, ['TXID','Type','Inputs','Outputs','vsize'],
+        notable.map(t => {
+          const row = [t.txid ? t.txid.slice(0,20)+'…' : '?', makeBadge(t.classification),
+            String(t.input_count??'?'), String(t.output_count??'?'), String(t.vsize??'?')];
+          return row;
+        }), notable);
+    }
   }
 }
 
-function buildTable(parent, headers, rows) {
+// ─── About / Glossary ─────────────────────────────────────────────────────────
+function buildAbout(panel) {
+  const infoBox = el('div', {className:'info-box'});
+  infoBox.innerHTML = '<strong>Chain analysis</strong> applies structural and statistical heuristics to the Bitcoin transaction graph to infer ownership patterns. Results are probabilistic — a "detected" flag means the transaction fits a pattern, not that the inference is necessarily correct. The quality of each heuristic depends on how common its assumptions hold in practice.';
+  panel.appendChild(infoBox);
+
+  sectionHeader(panel, 'Heuristic Reference', 'All 7 heuristics implemented in this tool.');
+
+  HEURISTICS.forEach(h => {
+    const meta = H_META[h];
+    const card = el('div', {className:'glossary-item'});
+    const hdr = el('div', {style:'display:flex;align-items:center;gap:8px;margin-bottom:6px'});
+    const hn = el('h3'); hn.textContent = meta.name;
+    const tag = el('span', {className:'tag ' + (meta.mandatory ? 'tag-mandatory' : 'tag-optional')});
+    tag.textContent = meta.mandatory ? 'mandatory' : 'optional';
+    hdr.appendChild(hn); hdr.appendChild(tag); card.appendChild(hdr);
+
+    const long = el('p', {style:'font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:8px'}); long.textContent = meta.long;
+    card.appendChild(long);
+
+    const limWrap = el('div', {style:'background:var(--bg3);border-radius:5px;padding:8px 10px;border-left:2px solid var(--yellow)'});
+    const limLbl = el('span', {style:'color:var(--yellow);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:3px'}); limLbl.textContent = 'Limitations';
+    const lim = el('p', {style:'font-size:11px;color:var(--muted);line-height:1.6'}); lim.textContent = meta.limitation;
+    limWrap.appendChild(limLbl); limWrap.appendChild(lim); card.appendChild(limWrap);
+
+    panel.appendChild(card);
+  });
+
+  sectionHeader(panel, 'Technical Details', 'How the engine works under the hood.');
+  const techCard = el('div', {className:'glossary-item'});
+  const techLines = [
+    ['Language', 'Go 1.22, zero external dependencies, two static binaries (CLI + web server)'],
+    ['Block parsing', 'Reads blk*.dat: magic(4) + block_size(4) + 80-byte header + CompactSize(tx_count) + transactions. Block hash = SHA256d(header), reversed for display.'],
+    ['SegWit', 'Detected via marker=0x00 flag=0x01 after version. txid = SHA256d(non-witness serialization). vsize = ⌈(base×4 + witness) / 4⌉'],
+    ['Undo file (rev*.dat)', 'Contains previous output values for fee calculation. Coin format: VarInt7(height×2+coinbase) + VarInt7(nVersion=0) + VarInt7(CompressAmount) + CompressedScript'],
+    ['Fee calculation', 'fee = Σ(prevout values) − Σ(output values). fee_rate = fee / vsize (sat/vbyte)'],
+    ['Amount compression', 'Bitcoin Core compact encoding: trailing decimal zeros stored as exponent, mantissa normalized. Lossless compression for common amounts.'],
+    ['Script classification', 'Pattern-matched: P2PKH(25b), P2SH(23b), P2WPKH(22b), P2WSH(34b,OP_0), P2TR(34b,OP_1), P2PK(35/67b), OP_RETURN'],
+  ];
+  const techTable = document.createElement('table');
+  const tbody = techTable.createTBody();
+  techLines.forEach(([k,v]) => {
+    const row = tbody.insertRow();
+    const td1 = row.insertCell(); td1.style.cssText = 'color:var(--blue);white-space:nowrap;font-size:11px;padding:6px 10px;border-bottom:1px solid var(--border)'; td1.textContent = k;
+    const td2 = row.insertCell(); td2.style.cssText = 'color:var(--muted);font-size:11px;line-height:1.6;padding:6px 10px;border-bottom:1px solid var(--border)'; td2.textContent = v;
+  });
+  techCard.appendChild(techTable);
+  panel.appendChild(techCard);
+}
+
+// ─── Transaction detail modal ─────────────────────────────────────────────────
+function openTxDetail(t) {
+  const content = document.getElementById('tx-detail-content');
+  content.textContent = '';
+
+  const title = el('h2', {style:'font-size:14px;margin-bottom:4px;color:var(--text)'}); title.textContent = 'Transaction Detail';
+  const txidEl = el('p', {style:'font-family:monospace;font-size:11px;color:var(--blue);margin-bottom:16px;word-break:break-all'}); txidEl.textContent = t.txid;
+  content.appendChild(title); content.appendChild(txidEl);
+
+  // Basic stats
+  const sg = el('div', {style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px'});
+  [
+    ['Classification', makeBadge(t.classification)],
+    ['Inputs', el('span',{textContent: t.input_count ?? '?'})],
+    ['Outputs', el('span',{textContent: t.output_count ?? '?'})],
+    ['vsize', el('span',{textContent: (t.vsize ?? '?') + (t.vsize ? ' vbytes' : '')})],
+  ].forEach(([label, valueEl]) => {
+    const c = el('div', {className:'card'});
+    const l = el('div', {className:'card-label'}); l.textContent = label;
+    valueEl.style && (valueEl.style.fontSize = '15px');
+    c.appendChild(l); c.appendChild(valueEl); sg.appendChild(c);
+  });
+  content.appendChild(sg);
+
+  if (t.fee_rate != null) {
+    const frRow = el('div', {className:'info-box', style:'margin-bottom:16px'});
+    frRow.innerHTML = 'Fee rate: <strong style="color:var(--green)">' + t.fee_rate.toFixed(2) + ' sat/vbyte</strong>' +
+      (t.is_segwit ? ' · SegWit transaction' : ' · Legacy transaction') +
+      (t.is_coinbase ? ' · Coinbase (new coins, no fee)' : '');
+    content.appendChild(frRow);
+  }
+
+  // Heuristics
+  const ht = el('h3', {style:'font-size:13px;margin-bottom:10px'}); ht.textContent = 'Heuristic Results';
+  content.appendChild(ht);
+
+  HEURISTICS.forEach(h => {
+    const res = t.heuristics?.[h];
+    const meta = H_META[h];
+    const detected = res?.detected === true;
+
+    const card = el('div', {className:'heuristic-card' + (detected ? ' detected' : '')});
+    const hdr = el('div', {className:'h-header'});
+    const hn = el('span', {className:'h-name'}); hn.textContent = meta.name;
+    const hs = el('span', {className:'h-status ' + (detected ? 'yes' : 'no')}); hs.textContent = detected ? 'DETECTED' : 'not detected';
+    hdr.appendChild(hn); hdr.appendChild(hs); card.appendChild(hdr);
+
+    const desc = el('p', {className:'h-desc'}); desc.textContent = meta.short;
+    card.appendChild(desc);
+
+    if (detected) {
+      const finding = el('div', {className:'h-finding'});
+      let findingText = 'Detected in this transaction.';
+      if (h === 'change_detection' && res.likely_change_index != null) {
+        findingText = 'Likely change output: index ' + res.likely_change_index +
+          (res.method ? ' (method: ' + res.method + ')' : '') +
+          (res.confidence ? ' — confidence: ' + res.confidence : '');
+      } else if (h === 'cioh') {
+        findingText = 'Transaction has ' + (t.input_count||'multiple') + ' inputs — all likely controlled by the same wallet.';
+      } else if (h === 'round_number_payment') {
+        findingText = 'At least one output is a round BTC amount, suggesting a human-initiated payment.';
+      } else if (h === 'consolidation') {
+        findingText = 'High input-to-output ratio (' + (t.input_count||'?') + ' inputs, ' + (t.output_count||'?') + ' outputs).';
+      } else if (h === 'coinjoin') {
+        findingText = 'Equal-value output pattern detected — multiple equal outputs above dust threshold.';
+      }
+      finding.textContent = findingText;
+      card.appendChild(finding);
+    }
+
+    content.appendChild(card);
+  });
+
+  document.getElementById('tx-overlay').classList.add('open');
+}
+
+function closeTx(e) {
+  if (e.target === document.getElementById('tx-overlay')) {
+    document.getElementById('tx-overlay').classList.remove('open');
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function el(tag, props) {
+  const e = document.createElement(tag);
+  if (props) Object.assign(e, props);
+  return e;
+}
+
+function sectionHeader(parent, title, desc) {
+  const s = el('div', {className:'section'});
+  const t = el('div', {className:'section-title'}); t.textContent = title; s.appendChild(t);
+  if (desc) { const d = el('div', {className:'section-desc'}); d.textContent = desc; s.appendChild(d); }
+  parent.appendChild(s);
+}
+
+function makeBadge(cls) {
+  const sp = el('span', {className:'badge'});
+  const color = CLASS_COLORS[cls] || '#8b949e';
+  sp.style.background = hexAlpha(color, 0.15);
+  sp.style.color = color;
+  sp.style.border = '1px solid ' + hexAlpha(color, 0.35);
+  sp.textContent = cls || 'unknown';
+  return sp;
+}
+
+function buildTable(parent, headers, rows, clickData) {
   const tbl = document.createElement('table');
   const thead = tbl.createTHead();
   const hr = thead.insertRow();
   headers.forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
   const tbody = tbl.createTBody();
-  rows.forEach(cells => {
+  rows.forEach((cells, i) => {
     const row = tbody.insertRow();
+    if (clickData?.[i]) { row.style.cursor = 'pointer'; row.onclick = () => openTxDetail(clickData[i]); }
     cells.forEach(c => {
       const td = row.insertCell();
       if (c instanceof Node) td.appendChild(c);
-      else { td.style.color = 'var(--muted)'; td.textContent = c; }
+      else { td.style.color = 'var(--muted)'; td.textContent = String(c); }
     });
   });
   parent.appendChild(tbl);
 }
 
-function makeBadge(cls) {
-  const sp = document.createElement('span');
-  sp.className = 'badge';
-  sp.style.background = hexToAlpha(CLASS_COLORS[cls] || '#8b949e', 0.15);
-  sp.style.color = CLASS_COLORS[cls] || '#8b949e';
-  sp.style.border = '1px solid ' + hexToAlpha(CLASS_COLORS[cls] || '#8b949e', 0.4);
-  sp.textContent = cls || 'unknown';
-  return sp;
-}
-
-function hexToAlpha(hex, a) {
+function hexAlpha(hex, a) {
   const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
   return 'rgba('+r+','+g+','+b+','+a+')';
 }

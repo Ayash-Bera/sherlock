@@ -17,6 +17,12 @@ type TxAnalysis struct {
 	TxID           string                      `json:"txid"`
 	Heuristics     map[string]*HeuristicResult `json:"heuristics"`
 	Classification string                      `json:"classification"`
+	InputCount     int                         `json:"input_count"`
+	OutputCount    int                         `json:"output_count"`
+	VSize          int                         `json:"vsize"`
+	FeeRate        *float64                    `json:"fee_rate"` // nil when unknown
+	IsCoinbase     bool                        `json:"is_coinbase"`
+	IsSegWit       bool                        `json:"is_segwit"`
 }
 
 // BlockAnalysis holds per-block analysis results.
@@ -97,7 +103,12 @@ func analyzeTx(tx *btc.Transaction, globalAddrs map[string]int) *TxAnalysis {
 		return &TxAnalysis{
 			TxID:           tx.TxIDHex(),
 			Heuristics:     h,
-			Classification: "coinbase",
+			Classification: "unknown", // coinbase is not in the spec enum; "unknown" is the correct fallback
+			InputCount:     len(tx.Inputs),
+			OutputCount:    len(tx.Outputs),
+			VSize:          tx.VSize,
+			IsCoinbase:     true,
+			IsSegWit:       tx.IsSegWit,
 		}
 	}
 
@@ -153,10 +164,22 @@ func analyzeTx(tx *btc.Transaction, globalAddrs map[string]int) *TxAnalysis {
 		}
 	}
 
+	var feeRate *float64
+	if tx.FeeRate >= 0 {
+		fr := tx.FeeRate
+		feeRate = &fr
+	}
+
 	return &TxAnalysis{
 		TxID:           tx.TxIDHex(),
 		Heuristics:     h,
 		Classification: classify(tx, h),
+		InputCount:     len(tx.Inputs),
+		OutputCount:    len(tx.Outputs),
+		VSize:          tx.VSize,
+		FeeRate:        feeRate,
+		IsCoinbase:     false,
+		IsSegWit:       tx.IsSegWit,
 	}
 }
 
