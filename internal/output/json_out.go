@@ -12,11 +12,12 @@ import (
 
 // BlockJSON is the JSON representation of one block in the output.
 type BlockJSON struct {
-	BlockHash      string          `json:"block_hash"`
-	BlockHeight    int32           `json:"block_height"`
-	TxCount        int             `json:"tx_count"`
+	BlockHash      string           `json:"block_hash"`
+	BlockHeight    int32            `json:"block_height"`
+	Timestamp      uint32           `json:"timestamp"`
+	TxCount        int              `json:"tx_count"`
 	AnalysisSummary blockSummaryJSON `json:"analysis_summary"`
-	Transactions   interface{}     `json:"transactions,omitempty"` // []TxJSON or omitted
+	Transactions   interface{}      `json:"transactions,omitempty"` // []TxJSON or omitted
 }
 
 type blockSummaryJSON struct {
@@ -73,6 +74,7 @@ func WriteJSON(outDir, blkStem, blkFilename string, blocks []*btc.Block, analyse
 		bj := &BlockJSON{
 			BlockHash:   blk.HashHex(),
 			BlockHeight: blk.Height,
+			Timestamp:   blk.Timestamp,
 			TxCount:     txCount,
 			AnalysisSummary: blockSummaryJSON{
 				TotalTxAnalyzed:     txCount,

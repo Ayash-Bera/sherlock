@@ -301,7 +301,7 @@ function buildOverview(panel, blk, fileSummary) {
   // Info box
   const info = el('div', {className:'info-box'});
   info.innerHTML = '<strong>Reading this block:</strong> Height <strong>' + blk.block_height + '</strong>, mined ' +
-    new Date(blk.analysis_summary?.timestamp ? blk.analysis_summary.timestamp * 1000 : 0).toUTCString() +
+    new Date((blk.timestamp || 0) * 1000).toUTCString() +
     '. Out of <strong>' + (blk.tx_count||0).toLocaleString() + '</strong> transactions, <strong>' +
     blk.analysis_summary.flagged_transactions + '</strong> (' + flagPct + '%) triggered at least one heuristic. ' +
     'The coinbase transaction (first tx) creates new Bitcoin — it has no real inputs and is excluded from heuristic analysis.';
