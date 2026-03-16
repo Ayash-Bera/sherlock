@@ -12,6 +12,19 @@ type HeuristicResult struct {
 	Confidence         string `json:"confidence,omitempty"`
 }
 
+// TxInputData is the raw data for one input included in the JSON output.
+type TxInputData struct {
+	Type     string `json:"type"`      // script type of the prevout
+	ValueSat int64  `json:"value_sat"` // satoshis; -1 if unknown
+}
+
+// TxOutputData is the raw data for one output included in the JSON output.
+type TxOutputData struct {
+	Index    int    `json:"index"`
+	ValueSat int64  `json:"value_sat"`
+	Type     string `json:"type"`
+}
+
 // TxAnalysis is the full analysis result for one transaction.
 type TxAnalysis struct {
 	TxID           string                      `json:"txid"`
@@ -20,9 +33,12 @@ type TxAnalysis struct {
 	InputCount     int                         `json:"input_count"`
 	OutputCount    int                         `json:"output_count"`
 	VSize          int                         `json:"vsize"`
-	FeeRate        *float64                    `json:"fee_rate"` // nil when unknown
+	FeeRate        *float64                    `json:"fee_rate"`  // nil when unknown
+	FeeSat         int64                       `json:"fee_sat"`   // satoshis; -1 if unknown
 	IsCoinbase     bool                        `json:"is_coinbase"`
 	IsSegWit       bool                        `json:"is_segwit"`
+	Inputs         []*TxInputData              `json:"inputs"`
+	Outputs        []*TxOutputData             `json:"outputs"`
 }
 
 // BlockAnalysis holds per-block analysis results.
@@ -100,15 +116,22 @@ func analyzeTx(tx *btc.Transaction, globalAddrs map[string]int) *TxAnalysis {
 	}
 
 	if tx.IsCoinbase {
+		outs := make([]*TxOutputData, len(tx.Outputs))
+		for i, o := range tx.Outputs {
+			outs[i] = &TxOutputData{Index: i, ValueSat: o.Value, Type: o.ScriptType}
+		}
 		return &TxAnalysis{
 			TxID:           tx.TxIDHex(),
 			Heuristics:     h,
-			Classification: "unknown", // coinbase is not in the spec enum; "unknown" is the correct fallback
+			Classification: "unknown",
 			InputCount:     len(tx.Inputs),
 			OutputCount:    len(tx.Outputs),
 			VSize:          tx.VSize,
+			FeeSat:         -1,
 			IsCoinbase:     true,
 			IsSegWit:       tx.IsSegWit,
+			Inputs:         nil,
+			Outputs:        outs,
 		}
 	}
 
@@ -170,6 +193,15 @@ func analyzeTx(tx *btc.Transaction, globalAddrs map[string]int) *TxAnalysis {
 		feeRate = &fr
 	}
 
+	ins := make([]*TxInputData, len(tx.Inputs))
+	for i, inp := range tx.Inputs {
+		ins[i] = &TxInputData{Type: inp.PrevOutType, ValueSat: inp.PrevOutValue}
+	}
+	outs := make([]*TxOutputData, len(tx.Outputs))
+	for i, o := range tx.Outputs {
+		outs[i] = &TxOutputData{Index: i, ValueSat: o.Value, Type: o.ScriptType}
+	}
+
 	return &TxAnalysis{
 		TxID:           tx.TxIDHex(),
 		Heuristics:     h,
@@ -178,8 +210,11 @@ func analyzeTx(tx *btc.Transaction, globalAddrs map[string]int) *TxAnalysis {
 		OutputCount:    len(tx.Outputs),
 		VSize:          tx.VSize,
 		FeeRate:        feeRate,
+		FeeSat:         tx.Fee,
 		IsCoinbase:     false,
 		IsSegWit:       tx.IsSegWit,
+		Inputs:         ins,
+		Outputs:        outs,
 	}
 }
 

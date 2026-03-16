@@ -82,7 +82,8 @@ select{background:var(--bg2);border:1px solid var(--border);color:var(--text);pa
 /* Modal / detail drawer */
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;}
 .overlay.open{display:flex;}
-.drawer{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:min(700px,95vw);max-height:85vh;overflow-y:auto;padding:24px;position:relative;}
+.drawer{background:var(--bg2);border:1px solid var(--border);border-radius:12px;width:min(700px,95vw);max-height:85vh;overflow-y:auto;padding:24px;position:relative;scrollbar-width:none;-ms-overflow-style:none;}
+.drawer::-webkit-scrollbar{display:none;}
 .drawer-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;font-family:inherit;}
 .drawer-close:hover{color:var(--text);}
 .heuristic-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;}
@@ -555,6 +556,12 @@ function buildAbout(panel) {
 }
 
 // ─── Transaction detail modal ─────────────────────────────────────────────────
+function satBtc(sat) {
+  if (sat == null || sat < 0) return '—';
+  const btc = (sat / 1e8).toFixed(8).replace(/\.?0+$/, '');
+  return sat.toLocaleString() + ' sat  (' + btc + ' BTC)';
+}
+
 function openTxDetail(t) {
   const content = document.getElementById('tx-detail-content');
   content.textContent = '';
@@ -578,12 +585,96 @@ function openTxDetail(t) {
   });
   content.appendChild(sg);
 
-  if (t.fee_rate != null) {
+  // Fee info row (DOM only, no innerHTML)
+  if (t.fee_rate != null || (t.fee_sat != null && t.fee_sat >= 0)) {
     const frRow = el('div', {className:'info-box', style:'margin-bottom:16px'});
-    frRow.innerHTML = 'Fee rate: <strong style="color:var(--green)">' + t.fee_rate.toFixed(2) + ' sat/vbyte</strong>' +
-      (t.is_segwit ? ' · SegWit transaction' : ' · Legacy transaction') +
-      (t.is_coinbase ? ' · Coinbase (new coins, no fee)' : '');
+    if (t.fee_sat != null && t.fee_sat >= 0) {
+      frRow.appendChild(document.createTextNode('Fee: '));
+      const fv = el('strong', {style:'color:var(--green)'}); fv.textContent = t.fee_sat.toLocaleString() + ' sat';
+      frRow.appendChild(fv);
+    }
+    if (t.fee_rate != null) {
+      frRow.appendChild(document.createTextNode('  ·  '));
+      const fr = el('strong', {style:'color:var(--green)'}); fr.textContent = t.fee_rate.toFixed(2) + ' sat/vbyte';
+      frRow.appendChild(fr);
+    }
+    frRow.appendChild(document.createTextNode(t.is_segwit ? '  ·  SegWit' : '  ·  Legacy'));
+    if (t.is_coinbase) frRow.appendChild(document.createTextNode('  ·  Coinbase (newly minted coins)'));
     content.appendChild(frRow);
+  }
+
+  // Raw transaction data (collapsible)
+  if ((t.inputs && t.inputs.length) || (t.outputs && t.outputs.length)) {
+    const changeIdx = t.heuristics?.change_detection?.detected
+      ? t.heuristics.change_detection.likely_change_index : null;
+
+    const rawWrap = el('div', {style:'border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px'});
+
+    const rawBtn = el('button', {style:'width:100%;padding:9px 14px;background:var(--bg3);border:none;color:var(--text);cursor:pointer;text-align:left;font-family:inherit;font-size:12px;display:flex;justify-content:space-between;align-items:center'});
+    const rawLabel = el('span'); rawLabel.textContent = 'Raw Transaction Data';
+    const rawArrow = el('span', {style:'color:var(--muted);font-size:10px'}); rawArrow.textContent = '▶  show';
+    rawBtn.appendChild(rawLabel); rawBtn.appendChild(rawArrow);
+
+    const rawBody = el('div', {style:'display:none;padding:12px 14px'});
+
+    if (t.inputs && t.inputs.length) {
+      const inHdr = el('div', {style:'font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:6px'});
+      inHdr.textContent = 'Inputs (' + t.inputs.length + ')';
+      rawBody.appendChild(inHdr);
+      const inTbl = document.createElement('table');
+      inTbl.style.marginBottom = '14px';
+      const inThead = inTbl.createTHead().insertRow();
+      ['#', 'Script Type', 'Value'].forEach(h => {
+        const th = document.createElement('th'); th.textContent = h; inThead.appendChild(th);
+      });
+      const inTbody = inTbl.createTBody();
+      t.inputs.forEach((inp, i) => {
+        const row = inTbody.insertRow();
+        const td1 = row.insertCell(); td1.style.color = 'var(--muted)'; td1.textContent = i;
+        const td2 = row.insertCell();
+        const typeBadge = el('span', {style:'font-size:10px;padding:2px 7px;border-radius:4px;background:var(--bg4);color:'+(SCRIPT_COLORS[inp.type]||'var(--muted)')});
+        typeBadge.textContent = inp.type || 'unknown'; td2.appendChild(typeBadge);
+        const td3 = row.insertCell(); td3.style.cssText = 'color:var(--muted);font-size:11px';
+        td3.textContent = satBtc(inp.value_sat);
+      });
+      rawBody.appendChild(inTbl);
+    }
+
+    if (t.outputs && t.outputs.length) {
+      const outHdr = el('div', {style:'font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:6px'});
+      outHdr.textContent = 'Outputs (' + t.outputs.length + ')';
+      rawBody.appendChild(outHdr);
+      const outTbl = document.createElement('table');
+      const outThead = outTbl.createTHead().insertRow();
+      ['#', 'Script Type', 'Value', 'Note'].forEach(h => {
+        const th = document.createElement('th'); th.textContent = h; outThead.appendChild(th);
+      });
+      const outTbody = outTbl.createTBody();
+      t.outputs.forEach(out => {
+        const row = outTbody.insertRow();
+        const isChange = changeIdx != null && out.index === changeIdx;
+        if (isChange) row.style.background = 'rgba(88,166,255,0.06)';
+        const td1 = row.insertCell(); td1.style.color = 'var(--muted)'; td1.textContent = out.index;
+        const td2 = row.insertCell();
+        const typeBadge = el('span', {style:'font-size:10px;padding:2px 7px;border-radius:4px;background:var(--bg4);color:'+(SCRIPT_COLORS[out.type]||'var(--muted)')});
+        typeBadge.textContent = out.type || 'unknown'; td2.appendChild(typeBadge);
+        const td3 = row.insertCell(); td3.style.cssText = 'color:var(--muted);font-size:11px'; td3.textContent = satBtc(out.value_sat);
+        const td4 = row.insertCell();
+        if (isChange) {
+          const tag = el('span', {style:'font-size:10px;padding:2px 6px;border-radius:4px;background:#0f1d2b;color:var(--blue);border:1px solid rgba(88,166,255,0.3)'});
+          tag.textContent = 'likely change'; td4.appendChild(tag);
+        }
+      });
+      rawBody.appendChild(outTbl);
+    }
+
+    rawBtn.onclick = () => {
+      const open = rawBody.style.display !== 'none';
+      rawBody.style.display = open ? 'none' : 'block';
+      rawArrow.textContent = open ? '▶  show' : '▼  hide';
+    };
+    rawWrap.appendChild(rawBtn); rawWrap.appendChild(rawBody);
+    content.appendChild(rawWrap);
   }
 
   // Heuristics
