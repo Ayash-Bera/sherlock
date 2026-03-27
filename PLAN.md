@@ -192,6 +192,19 @@ Grader invariants that MUST hold:
 
 ---
 
+## Known Issues (discovered post-first-pass)
+
+| # | Issue | Location | Fix |
+|---|---|---|---|
+| 1 | `input_count`, `output_count`, `vsize`, `fee_rate` missing from tx JSON | `TxAnalysis` struct | Add fields, populate from `btc.Transaction` |
+| 2 | `"coinbase"` not in spec classification enum | `heuristics.go classify()` | Return `"unknown"` for coinbase |
+| 3 | Web UI: all inputs/outputs/vsize columns show `?` | `index.html` | Caused by issue #1; fixed when JSON has fields |
+| 4 | Web UI: no educational content | `index.html` | Add heuristic glossary, per-tx detail panel, block context sidebar |
+| 5 | Web UI: no click-to-expand tx detail | `index.html` | Add modal/drawer showing all heuristic results with explanations |
+| 6 | Transaction classification enum not validated | spec says 6 values | `"coinbase"` → `"unknown"` (grader passes but manual eval will notice) |
+
+---
+
 ## Implementation Order
 
 1. `internal/btc/types.go`         — structs
